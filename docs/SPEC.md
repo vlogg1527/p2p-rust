@@ -48,6 +48,7 @@ This file describes the **implemented** behaviour. Planned work is listed only i
 | `.github/workflows/native-build.yml` | native release build matrix on Windows/Linux/macOS, triggered by pull requests, pushes to `main` and manual dispatch; verifies each binary and uploads an OS/architecture package |
 | `fuzz/` | cargo-fuzz targets (separate workspace, nightly); target logic in `wt-server::fuzz` / `wt-proto::fuzz` (feature `fuzzing`); seed corpus from `fuzz/make-seeds.py` (§9) |
 | `README.md`, `CHANGELOG.md`, `SECURITY.md`, `LICENSE`, `NOTICE` | overview, changes, vulnerability reporting, Apache-2.0 |
+| `docs/deploy.md` | run the prebuilt native binary as a Linux systemd, macOS launchd or Windows Task Scheduler service |
 | `rust-toolchain.toml` | Rust 1.98.1 (also `rust-version = "1.98"` in `Cargo.toml`) |
 | `crates/wt-core/tests` | ported JS tests, behaviour tests, model-based proptest |
 | `crates/wt-bench` | `wt-bench` (timing + scaling), `wt-bench-mem` (memory) |

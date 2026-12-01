@@ -15,6 +15,8 @@ All notable changes to this project are listed here. The format follows
 - Cross-platform `build.bat` / `build.sh`; standalone server configuration now loads from `.env`
   and process environment variables, with environment values taking precedence. CI builds and
   uploads downloadable native packages for Windows, Linux and macOS.
+- Added deployment instructions for running the prebuilt binary as a background service on Linux,
+  macOS and Windows.
 - Windows server listeners use a single socket-owning worker to ensure accepted WebSocket data is
   processed correctly; tracker shard work still routes across all configured workers.
 

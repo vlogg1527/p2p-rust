@@ -80,6 +80,9 @@ operating system. To download all three builds from one run, open a PR, push to 
 network rules, certbot renewals without a restart, systemd):
 [docs/install-oracle-ampere-a1.md](docs/install-oracle-ampere-a1.md).
 
+Run the prebuilt binary as a background service on aaPanel/Linux, macOS or Windows:
+[docs/deploy.md](docs/deploy.md).
+
 Without an argument it reads `./.env` if present, else listens on `ws://0.0.0.0:8000` with
 the defaults. Clients connect to `ws://host:8000/` (any path by default). SIGTERM or Ctrl-C
 closes every connection with 1001 (Going Away) and exits within `shutdownTimeout` seconds; a

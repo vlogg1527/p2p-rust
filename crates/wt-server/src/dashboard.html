@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>WebTorrent Tracker · Admin</title>
+  <style>
+    :root{font:15px/1.5 system-ui,sans-serif;color:#e6edf6;background:#0b1220;color-scheme:dark;--panel:#121c2e;--line:#26344a;--muted:#91a1b7;--accent:#55d6be}*{box-sizing:border-box}body{margin:0}.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}.side{padding:28px 20px;border-right:1px solid var(--line);background:#0e1727}.brand{font-weight:750;font-size:17px;margin:0 0 36px}.brand span{color:var(--accent)}nav{display:grid;gap:8px;color:var(--muted)}nav a{padding:9px 12px;color:inherit;text-decoration:none;border-radius:8px}nav a.active{color:#fff;background:#1d2c42}.main{padding:32px;max-width:1400px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.top h1{font-size:25px;margin:0}.sub,.muted{color:var(--muted)}button{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;padding:8px 12px;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;min-height:112px}.label{color:var(--muted);font-size:13px}.value{font-size:29px;font-weight:700;margin-top:8px}.section{margin-top:24px}.section h2{font-size:17px;margin:0 0 12px}.status{display:flex;align-items:center;gap:8px}.dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}td.hash{font-family:ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}.table-wrap{overflow:auto}.notice{color:var(--muted);padding:24px;text-align:center}.error{color:#ff8f8f}.foot{margin-top:18px;color:var(--muted);font-size:12px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.layout{grid-template-columns:1fr}.side{padding:16px;border-right:0;border-bottom:1px solid var(--line)}.brand{margin:0 0 10px}nav{display:flex;overflow:auto}.main{padding:20px}.grid{gap:10px}.card{padding:14px}.value{font-size:23px}}
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="side"><p class="brand">◉ <span>WT</span> Tracker</p><nav><a class="active" href="/">Overview</a><a href="#swarms">Swarms</a><a href="/metrics">Prometheus metrics</a></nav></aside>
+  <main class="main">
+    <header class="top"><div><h1>Tracker overview</h1><div class="sub">Live server snapshot</div></div><button id="refresh">Refresh</button></header>
+    <div id="message" class="notice">Loading live tracker stats…</div>
+    <div id="content" hidden>
+      <section class="grid">
+        <article class="card"><div class="label">Connected WebSocket clients</div><div class="value" id="connections">—</div></article>
+        <article class="card"><div class="label">Active peers</div><div class="value" id="peers">—</div></article>
+        <article class="card"><div class="label">Active swarms</div><div class="value" id="swarms-count">—</div></article>
+        <article class="card"><div class="label">Server uptime</div><div class="value" id="uptime">—</div></article>
+      </section>
+      <section class="section"><h2>Health</h2><article class="card status"><span class="dot"></span><span>Tracker is responding</span><span class="muted" id="updated"></span></article></section>
+      <section class="section" id="swarms"><h2>Largest swarms</h2><article class="card table-wrap"><table><thead><tr><th>Info hash</th><th>Peers</th><th>Worker</th></tr></thead><tbody id="swarm-rows"></tbody></table><div class="foot">Signaling state only. Media transfer volume is not measured by the tracker.</div></article></section>
+      <div class="foot" id="memory"></div>
+    </div>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id), fmt=n=>Number(n||0).toLocaleString();
+async function refresh(){const msg=$('message');msg.hidden=false;msg.className='notice';msg.textContent='Loading live tracker stats…';$('content').hidden=true;try{const [s,r]=await Promise.all([fetch('/stats.json',{cache:'no-store'}),fetch('/swarms?top=10',{cache:'no-store'})]);if(!s.ok||!r.ok)throw new Error(`HTTP ${s.status||r.status}`);const stats=await s.json(), data=await r.json();$('connections').textContent=fmt((stats.servers||[]).reduce((n,x)=>n+(x.webSocketsCount||0),0));$('peers').textContent=fmt(stats.peersCount);$('swarms-count').textContent=fmt(stats.torrentsCount);const sec=stats.uptimeSeconds||0;$('uptime').textContent=`${Math.floor(sec/86400)}d ${Math.floor(sec%86400/3600)}h ${Math.floor(sec%3600/60)}m`;$('memory').textContent=stats.memory&&stats.memory.rss!=null?`Process resident memory: ${fmt(Math.round(stats.memory.rss/1048576))} MiB`:'';$('updated').textContent='Updated '+new Date().toLocaleTimeString();const body=$('swarm-rows');body.replaceChildren();for(const row of data.swarms||[]){const tr=document.createElement('tr');for(const val of [row.infoHash,row.peers,row.worker]){const td=document.createElement('td');td.textContent=String(val);if(typeof val==='string'&&val===row.infoHash)td.className='hash';tr.append(td)}body.append(tr)}if(!body.children.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=3;td.className='notice';td.textContent='No active swarms';tr.append(td);body.append(tr)}msg.hidden=true;$('content').hidden=false}catch(e){msg.className='notice error';msg.textContent='Could not load tracker data: '+e.message}}
+$('refresh').addEventListener('click',refresh);refresh();setInterval(refresh,5000);
+</script>
+</body>
+</html>

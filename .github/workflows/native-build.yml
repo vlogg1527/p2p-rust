@@ -1,0 +1,60 @@
+name: Native Builds
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-build:
+    name: native release build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - name: Build on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\build.bat
+      - name: Build on Linux and macOS
+        if: runner.os != 'Windows'
+        shell: bash
+        run: sh ./build.sh
+      - name: Verify Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'target/release/wt-tracker.exe')) {
+            throw 'Native Windows executable was not produced.'
+          }
+      - name: Verify Unix executable
+        if: runner.os != 'Windows'
+        shell: bash
+        run: test -x target/release/wt-tracker
+      - name: Package Windows build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item 'target/release/wt-tracker.exe' dist/
+          Copy-Item '.env.example', 'README.md', 'LICENSE', 'NOTICE' dist/
+      - name: Package Linux and macOS build
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/release/wt-tracker .env.example README.md LICENSE NOTICE dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wt-tracker-${{ runner.os }}-${{ runner.arch }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
